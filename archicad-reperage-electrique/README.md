@@ -53,3 +53,23 @@ and run:
 pip install ezdxf numpy opencv-python-headless
 python3 tools/generate_reperage.py
 ```
+
+## Automatic placement with ArchiCAD library lamps (recommended)
+
+`archicad/place_in_archicad.py` places **real ArchiCAD library lamps** on their own layers, directly in your project.
+
+1. Install the free **Tapir** add-on: download and run the *Tapir Installer* from
+   https://github.com/ENZYME-APD/tapir-archicad-automation, then restart ArchiCAD.
+2. Open your project in ArchiCAD.
+3. Copy the `archicad` folder to your laptop, open a terminal in it and run:
+   `python place_in_archicad.py`
+   (or in ArchiCAD: **Tapir › Tapir Palette › Add**, choose `place_in_archicad.py`, then run it).
+4. For each level the script:
+   - creates the layers `E-PROJECTEUR`, `E-SPOT`, `E-SPOT-ETANCHE`, `E-SPOT-LASER`, `E-SUSPENSION`,
+     `E-PANEL`, `E-APPLIQUE`, `E-RAIL-MAGNETIQUE`, `E-ANNOTATION`
+   - asks which library lamp to use for each symbol (a list from your loaded library, or ArchiCAD's own
+     Lamp Settings dialog). Your choices are remembered in `library_choices.json`.
+   - asks you to click the **bottom-left** and then the **bottom-right** corner of the elevator shaft in that floor plan
+   - places every lamp on the right storey and layer, and draws the magnetic rails as polylines.
+5. `python place_in_archicad.py --level RDC --undo` deletes everything the script placed on that level.
+   `--dry-run` shows what would be placed. `--fit-scale` also scales the layout to your elevator's width.

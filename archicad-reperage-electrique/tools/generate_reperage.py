@@ -412,6 +412,47 @@ def draw_legend(msp, x0, y0, title, counts):
         y -= 70
 
 
+EXPORT = {}
+
+
+def export_level(level, H):
+    """Coordonnées réelles en mètres, Y vers le haut (repère ArchiCAD), pour le
+    script de placement ArchiCAD (archicad/place_in_archicad.py)."""
+    def m(p):
+        return [round(float(p[0]) / 100, 4), round(float(-p[1]) / 100, 4)]
+
+    items = []
+    for it in level["items"]:
+        k = it[0]
+        if k in ("projecteur", "spot", "etanche", "applique"):
+            items.append({"type": k, "pos": m(apply(H, [it[1]])[0])})
+        elif k == "susp":
+            items.append({"type": k, "pos": m(apply(H, [it[1]])[0]), "radius": it[2] / 100})
+        elif k in ("panel", "laser"):
+            u1, v1, u2, v2 = it[1]
+            c = apply(H, [(u1, v1), (u2, v1), (u2, v2), (u1, v2)])
+            a, b = np.linalg.norm(c[1] - c[0]), np.linalg.norm(c[3] - c[0])
+            d = (c[1] - c[0]) if a >= b else (c[0] - c[3])
+            ang = float(np.arctan2(-d[1], d[0]))
+            ang = (ang + np.pi / 2) % np.pi - np.pi / 2  # dans ]-90°, 90°]
+            e = {"type": k, "pos": m(c.mean(axis=0)), "length": round(max(a, b) / 100, 3),
+                 "width": round(min(a, b) / 100, 3), "angle": round(ang, 4)}
+            if k == "laser":
+                e["spots"] = it[2]
+            items.append(e)
+        elif k == "rail":
+            items.append({"type": k, "points": [m(p) for p in straighten(apply(H, it[1]))]})
+        elif k == "note":
+            items.append({"type": k, "points": [m(p) for p in apply(H, it[1])], "text": it[2]})
+    e = apply(H, level["elevator"])
+    EXPORT[level["name"]] = {
+        "title": level["title"],
+        # coins de la cage d'ascenseur vus en plan : bas-gauche, bas-droite, haut-droite, haut-gauche
+        "elevator": [m(e[3]), m(e[2]), m(e[1]), m(e[0])],
+        "items": items,
+    }
+
+
 def build(level):
     photo = os.path.join(HERE, level["photo"])
     img = cv2.imread(photo)
@@ -475,6 +516,7 @@ def build(level):
 
     out = os.path.join(OUT_DXF, f"reperage_electrique_{level['name']}.dxf")
     doc.saveas(out)
+    export_level(level, H)
 
     # ---- aperçu : photo redressée + symboles superposés -------------------
     s = 0.5  # px par cm
@@ -523,3 +565,9 @@ if __name__ == "__main__":
     for lvl in (RDC, SOUS_SOL, ETAGE):
         out, counts, wh = build(lvl)
         print(os.path.basename(out), f"{wh[0]:.0f}x{wh[1]:.0f} cm", counts)
+    import json
+    jout = os.path.join(HERE, "..", "archicad", "reperage_data.json")
+    os.makedirs(os.path.dirname(jout), exist_ok=True)
+    with open(jout, "w", encoding="utf-8") as f:
+        json.dump(EXPORT, f, ensure_ascii=False, indent=1)
+    print("->", os.path.normpath(jout))
