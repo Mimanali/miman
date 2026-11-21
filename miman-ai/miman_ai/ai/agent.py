@@ -93,7 +93,7 @@ class Agent:
         if q:
             res, _ = tools.run(self.ctx, q["tool"], q["args"])
             turn.tool_log.append(f"{q['tool']}({q['args']}) → {res[:200]}")
-            turn.text = _format_result(q["tool"], res)
+            turn.text = _format_result(q["tool"], res, _lang(text))
             self.history += [{"role": "user", "content": text}, {"role": "assistant", "content": turn.text}]
             return turn
         # 2) everything else: local LLM with tools
@@ -138,13 +138,39 @@ class Agent:
         return turn
 
 
-def _format_result(tool: str, res: str) -> str:
+NAMES = {"fr": {"Wall": "mur(s)", "Slab": "dalle(s)", "Window": "fenêtre(s)", "Door": "porte(s)", "Column": "poteau(x)",
+               "Beam": "poutre(s)", "Roof": "toiture(s)", "Zone": "pièce(s)"},
+         "ar": {"Wall": "جدار", "Slab": "بلاطة", "Window": "نافذة", "Door": "باب", "Column": "عمود", "Beam": "جسر",
+                "Roof": "سقف", "Zone": "غرفة"}}
+
+
+def _lang(t: str) -> str:
+    if any("\u0600" <= c <= "\u06FF" for c in t):
+        return "ar"
+    return "fr" if _fr(" " + t + " ") or re.search(r"\b(combien|quelles?|quels?|ch7al|chhal|kayn|dyal)\b", t.lower()) else "en"
+
+
+def _format_result(tool: str, res: str, lang: str = "en") -> str:
     try:
         o = json.loads(res)
     except (json.JSONDecodeError, TypeError):
-        return res
+        o = None
     if tool == "count_elements" and isinstance(o, dict):
-        return f"{o['count']} × {o['type']} (storey: {o['storey']}) - read from the Archicad project."
+        n, ty, st = o["count"], o["type"], o["storey"]
+        if lang == "fr":
+            return f"{n} {NAMES['fr'].get(ty, ty)} (niveau : {'tous' if st == 'all' else st}), lu dans le projet Archicad."
+        if lang == "ar":
+            return f"{n} × {NAMES['ar'].get(ty, ty)} (الطابق: {'الكل' if st == 'all' else st}) - من مشروع Archicad."
+        return f"{n} × {ty} (storey: {st}) - read from the Archicad project."
+    if tool == "get_quantities" and lang == "fr" and isinstance(res, str):
+        rep = [("Quantities (all)", "Quantités (tous niveaux)"), ("Quantities", "Quantités"), ("wall length", "longueur des murs"),
+               ("wall area", "surface des murs"), ("wall volume", "volume des murs"), ("slab area", "surface des dalles"),
+               ("slab volume", "volume des dalles"), ("column volume", "volume des poteaux"), ("beam volume", "volume des poutres"),
+               ("concrete volume", "volume de béton"), ("room area", "surface des pièces"),
+               ("Assumptions: gross quantities, openings not deducted (see report).",
+                "Hypothèses : quantités brutes, ouvertures non déduites (voir le rapport).")]
+        for a, b in rep:
+            res = res.replace(a, b)
     return res
 
 

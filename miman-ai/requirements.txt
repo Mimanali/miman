@@ -1,0 +1,13 @@
+# MIMAN AI - all free / open-source. Python 3.10-3.12 on Windows 11.
+PySide6-Essentials>=6.6        # desktop UI (LGPL)
+pymupdf>=1.24                  # PDF reading/rendering (AGPL / free)
+rapidocr-onnxruntime>=1.2      # offline OCR (Apache-2.0)
+pillow>=10                     # images
+python-docx>=1.1               # DOCX
+ezdxf>=1.2                     # DXF
+openpyxl>=3.1                  # Excel export
+fpdf2>=2.7                     # PDF reports
+psutil>=5.9                    # RAM monitoring
+# optional:
+# ifcopenshell                 # IFC reading (pip install ifcopenshell)
+# The AI models run in Ollama (free): https://ollama.com/download
