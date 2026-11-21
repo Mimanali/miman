@@ -1,0 +1,554 @@
+{
+ "title": "Exercice II",
+ "scale_reasoning": "overall 7.00 x 11.10 chains",
+ "walls": [
+  {
+   "id": "ext_left",
+   "start": {
+    "x": 0.103,
+    "y": 1.646
+   },
+   "end": {
+    "x": 0.141,
+    "y": 10.96
+   },
+   "thickness": 0.25,
+   "exterior": true
+  },
+  {
+   "id": "ext_top_left",
+   "start": {
+    "x": 0.125,
+    "y": 10.972
+   },
+   "end": {
+    "x": 3.684,
+    "y": 10.992
+   },
+   "thickness": 0.25,
+   "exterior": true
+  },
+  {
+   "id": "ext_step_top",
+   "start": {
+    "x": 3.651,
+    "y": 10.947
+   },
+   "end": {
+    "x": 3.695,
+    "y": 9.971
+   },
+   "thickness": 0.25,
+   "exterior": true
+  },
+  {
+   "id": "ext_top_right",
+   "start": {
+    "x": 3.691,
+    "y": 9.945
+   },
+   "end": {
+    "x": 6.872,
+    "y": 9.988
+   },
+   "thickness": 0.25,
+   "exterior": true
+  },
+  {
+   "id": "ext_right",
+   "start": {
+    "x": 6.859,
+    "y": 10.002
+   },
+   "end": {
+    "x": 6.899,
+    "y": 0.097
+   },
+   "thickness": 0.25,
+   "exterior": true
+  },
+  {
+   "id": "ext_bottom_right",
+   "start": {
+    "x": 6.847,
+    "y": 0.127
+   },
+   "end": {
+    "x": 3.451,
+    "y": 0.118
+   },
+   "thickness": 0.25,
+   "exterior": true
+  },
+  {
+   "id": "ext_step_bottom",
+   "start": {
+    "x": 3.408,
+    "y": 0.12
+   },
+   "end": {
+    "x": 3.397,
+    "y": 1.608
+   },
+   "thickness": 0.25,
+   "exterior": true
+  },
+  {
+   "id": "ext_bottom_left",
+   "start": {
+    "x": 3.421,
+    "y": 1.625
+   },
+   "end": {
+    "x": 0.109,
+    "y": 1.609
+   },
+   "thickness": 0.25,
+   "exterior": true
+  },
+  {
+   "id": "bed_bath",
+   "start": {
+    "x": 0.108,
+    "y": 6.798
+   },
+   "end": {
+    "x": 2.487,
+    "y": 6.771
+   },
+   "thickness": 0.1,
+   "exterior": false
+  },
+  {
+   "id": "bath_corridor",
+   "start": {
+    "x": 2.52,
+    "y": 4.853
+   },
+   "end": {
+    "x": 2.509,
+    "y": 7.881
+   },
+   "thickness": 0.1,
+   "exterior": false
+  },
+  {
+   "id": "corridor_top",
+   "start": {
+    "x": 2.53,
+    "y": 7.922
+   },
+   "end": {
+    "x": 3.577,
+    "y": 7.89
+   },
+   "thickness": 0.1,
+   "exterior": false
+  },
+  {
+   "id": "corridor_right",
+   "start": {
+    "x": 3.613,
+    "y": 9.988
+   },
+   "end": {
+    "x": 3.626,
+    "y": 4.845
+   },
+   "thickness": 0.1,
+   "exterior": false
+  },
+  {
+   "id": "ch1_kitchen",
+   "start": {
+    "x": 3.62,
+    "y": 6.81
+   },
+   "end": {
+    "x": 6.863,
+    "y": 6.805
+   },
+   "thickness": 0.1,
+   "exterior": false
+  },
+  {
+   "id": "bath_living",
+   "start": {
+    "x": 0.148,
+    "y": 4.871
+   },
+   "end": {
+    "x": 2.5,
+    "y": 4.855
+   },
+   "thickness": 0.2,
+   "exterior": false
+  },
+  {
+   "id": "kitchen_living",
+   "start": {
+    "x": 3.572,
+    "y": 4.835
+   },
+   "end": {
+    "x": 6.893,
+    "y": 4.845
+   },
+   "thickness": 0.2,
+   "exterior": false
+  }
+ ],
+ "doors": [
+  {
+   "wall_id": "corridor_top",
+   "center": {
+    "x": 3.05,
+    "y": 7.9
+   },
+   "width": 0.9,
+   "height": 2.1
+  },
+  {
+   "wall_id": "corridor_right",
+   "center": {
+    "x": 3.6,
+    "y": 7.3999999999999995
+   },
+   "width": 0.9,
+   "height": 2.1
+  },
+  {
+   "wall_id": "corridor_right",
+   "center": {
+    "x": 3.6,
+    "y": 6.199999999999999
+   },
+   "width": 0.9,
+   "height": 2.1
+  },
+  {
+   "wall_id": "bath_corridor",
+   "center": {
+    "x": 2.5,
+    "y": 6.199999999999999
+   },
+   "width": 0.9,
+   "height": 2.1
+  },
+  {
+   "wall_id": "ext_bottom_left",
+   "center": {
+    "x": 2.175,
+    "y": 1.625
+   },
+   "width": 1.05,
+   "height": 2.1
+  }
+ ],
+ "windows": [
+  {
+   "wall_id": "ext_left",
+   "center": {
+    "x": 0.125,
+    "y": 8.7
+   },
+   "width": 1.0,
+   "sill_height": 1.1,
+   "height": 1.1
+  },
+  {
+   "wall_id": "ext_left",
+   "center": {
+    "x": 0.125,
+    "y": 5.85
+   },
+   "width": 0.9,
+   "sill_height": 1.6,
+   "height": 0.6
+  },
+  {
+   "wall_id": "ext_left",
+   "center": {
+    "x": 0.125,
+    "y": 2.75
+   },
+   "width": 1.2,
+   "sill_height": 1.1,
+   "height": 1.1
+  },
+  {
+   "wall_id": "ext_right",
+   "center": {
+    "x": 6.875,
+    "y": 8.35
+   },
+   "width": 1.0,
+   "sill_height": 1.1,
+   "height": 1.1
+  },
+  {
+   "wall_id": "ext_right",
+   "center": {
+    "x": 6.875,
+    "y": 5.85
+   },
+   "width": 0.9,
+   "sill_height": 1.1,
+   "height": 1.1
+  },
+  {
+   "wall_id": "ext_right",
+   "center": {
+    "x": 6.875,
+    "y": 2.75
+   },
+   "width": 1.2,
+   "sill_height": 1.1,
+   "height": 1.1
+  }
+ ],
+ "columns": [
+  {
+   "center": {
+    "x": 0.125,
+    "y": 10.975
+   },
+   "width": 0.25,
+   "depth": 0.25
+  },
+  {
+   "center": {
+    "x": 3.675,
+    "y": 10.975
+   },
+   "width": 0.25,
+   "depth": 0.25
+  },
+  {
+   "center": {
+    "x": 6.875,
+    "y": 9.975
+   },
+   "width": 0.25,
+   "depth": 0.25
+  },
+  {
+   "center": {
+    "x": 0.125,
+    "y": 4.85
+   },
+   "width": 0.25,
+   "depth": 0.25
+  },
+  {
+   "center": {
+    "x": 3.6,
+    "y": 4.85
+   },
+   "width": 0.25,
+   "depth": 0.25
+  },
+  {
+   "center": {
+    "x": 6.875,
+    "y": 4.85
+   },
+   "width": 0.25,
+   "depth": 0.25
+  },
+  {
+   "center": {
+    "x": 0.125,
+    "y": 1.625
+   },
+   "width": 0.25,
+   "depth": 0.25
+  },
+  {
+   "center": {
+    "x": 3.425,
+    "y": 0.125
+   },
+   "width": 0.25,
+   "depth": 0.25
+  },
+  {
+   "center": {
+    "x": 6.875,
+    "y": 0.125
+   },
+   "width": 0.25,
+   "depth": 0.25
+  }
+ ],
+ "rooms": [
+  {
+   "name": "Chambre 2",
+   "polygon": [
+    {
+     "x": 0.25,
+     "y": 6.85
+    },
+    {
+     "x": 2.45,
+     "y": 6.85
+    },
+    {
+     "x": 2.45,
+     "y": 7.95
+    },
+    {
+     "x": 3.55,
+     "y": 7.95
+    },
+    {
+     "x": 3.55,
+     "y": 10.85
+    },
+    {
+     "x": 0.25,
+     "y": 10.85
+    }
+   ]
+  },
+  {
+   "name": "Chambre 1",
+   "polygon": [
+    {
+     "x": 3.65,
+     "y": 6.85
+    },
+    {
+     "x": 6.75,
+     "y": 6.85
+    },
+    {
+     "x": 6.75,
+     "y": 9.85
+    },
+    {
+     "x": 3.65,
+     "y": 9.85
+    }
+   ]
+  },
+  {
+   "name": "Cuisine",
+   "polygon": [
+    {
+     "x": 3.65,
+     "y": 4.95
+    },
+    {
+     "x": 6.75,
+     "y": 4.95
+    },
+    {
+     "x": 6.75,
+     "y": 6.75
+    },
+    {
+     "x": 3.65,
+     "y": 6.75
+    }
+   ]
+  },
+  {
+   "name": "Salle de bain",
+   "polygon": [
+    {
+     "x": 0.25,
+     "y": 4.95
+    },
+    {
+     "x": 2.45,
+     "y": 4.95
+    },
+    {
+     "x": 2.45,
+     "y": 6.75
+    },
+    {
+     "x": 0.25,
+     "y": 6.75
+    }
+   ]
+  },
+  {
+   "name": "Dégagement",
+   "polygon": [
+    {
+     "x": 2.55,
+     "y": 4.75
+    },
+    {
+     "x": 3.55,
+     "y": 4.75
+    },
+    {
+     "x": 3.55,
+     "y": 7.85
+    },
+    {
+     "x": 2.55,
+     "y": 7.85
+    }
+   ]
+  },
+  {
+   "name": "Séjour",
+   "polygon": [
+    {
+     "x": 0.25,
+     "y": 1.75
+    },
+    {
+     "x": 3.55,
+     "y": 1.75
+    },
+    {
+     "x": 3.55,
+     "y": 0.25
+    },
+    {
+     "x": 6.75,
+     "y": 0.25
+    },
+    {
+     "x": 6.75,
+     "y": 4.75
+    },
+    {
+     "x": 0.25,
+     "y": 4.75
+    }
+   ]
+  }
+ ],
+ "fixtures": [
+  {
+   "type": "pendant",
+   "position": {
+    "x": 1.9,
+    "y": 8.8
+   },
+   "length": 0,
+   "width": 0,
+   "angle_deg": 0
+  },
+  {
+   "type": "spot",
+   "position": {
+    "x": 3.05,
+    "y": 6.0
+   },
+   "length": 0,
+   "width": 0,
+   "angle_deg": 0
+  }
+ ],
+ "rails": [],
+ "warnings": [
+  "test plan"
+ ]
+}
