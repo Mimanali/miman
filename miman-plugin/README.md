@@ -1,7 +1,8 @@
 # miman: draw any plan PDF or image in ArchiCAD
 
-**miman** reads a floor plan (CAD-exported PDF, scan, phone photo, hand-annotated print) with Claude and draws it in
-ArchiCAD. Each element type goes on its own layer:
+**miman** draws any floor plan (CAD-exported PDF, scan, phone photo, hand-annotated print) in ArchiCAD.
+**It's free:** the plan is read by Claude in your own **claude.ai** account (the free plan works). No API key, no
+extra cost. miman only does the drawing. Each element type goes on its own layer:
 
 | Read from the plan | Created in ArchiCAD | Layer |
 |---|---|---|
@@ -17,29 +18,32 @@ ArchiCAD. Each element type goes on its own layer:
 
 1. **Tapir add-on for ArchiCAD:** download and run the *Tapir Installer*
    (https://github.com/ENZYME-APD/tapir-archicad-automation), then restart ArchiCAD.
-2. **Anthropic API key:** create one at https://console.anthropic.com → *API keys*. miman asks for it the first
-   time and keeps it only on your computer (`~/.miman/config.json`).
-3. **Add miman to ArchiCAD:** *Tapir › Tapir Palette › Add* → choose `miman.py`. The palette installs what miman needs
-   (the `anthropic` package) by itself.
-   *Without the palette:* install Python 3.10+ from python.org, run `pip install anthropic`, then run `python miman.py`.
+2. **Add miman:** *Tapir › Tapir Palette › Add* → choose `miman.py`. Nothing else to install.
 
-## Use
+## Use (free)
 
-1. In ArchiCAD, open your project. In the Tapir palette, run **miman**: the miman window opens.
-2. **Choose PDF / image…**, add notes if useful (e.g. *"dimensions in cm"*, *"exterior walls 30 cm"*), then press
-   **Read plan**. After 1–2 minutes you get a preview and a list of points to check. The result is also saved
-   next to your file as `yourplan.miman.json`.
-3. Choose the **storey** and the wall height, then press **Draw in ArchiCAD**.
+1. In ArchiCAD, open your project and run **miman** from the Tapir palette.
+2. Click **1. Copy prompt for Claude.ai**. Add notes first if useful (e.g. *"dimensions in cm"*).
+3. On **claude.ai**, start a new chat, paste (Ctrl+V), attach your plan (PDF or image) and send.
+4. When Claude has answered, copy its whole answer (or click the copy button on its JSON block).
+5. In miman, click **2. Paste plan from Claude**. You get a preview and the points to check.
+6. Choose the **storey** and the wall height, then click **Draw in ArchiCAD**.
    - The first time a plan has lighting, ArchiCAD's Lamp Settings dialog opens once per symbol type. Pick the lamp
      from your library; miman remembers your choice.
-4. Something wrong? Press **Undo last drawing**, fix `yourplan.miman.json` in any text editor, then use
-   **Open .miman.json** and draw again. Fixing the JSON doesn't call the AI again, so it costs nothing.
+7. Something wrong? Click **Undo last drawing**, then either ask Claude in the same chat to correct it
+   (*"the kitchen wall is 20 cm, move the door to 1.20 m"*) and paste again, or edit the saved file
+   (`~/.miman/plans/…miman.json`) and use **Open saved plan**.
+
+If Claude's answer is cut off (very big plans), reply *"continue the JSON"* and copy the complete answer. For a
+very large building, send one level per chat.
+
+*Optional:* with a paid Anthropic API key and `pip install anthropic`, **Choose file… → Read with API** does
+the reading automatically. You don't need it.
 
 Console mode:
 ```bash
-python miman.py plan.pdf --no-gui                    # read + draw
-python miman.py plan.pdf --analyse-only              # read only, saves plan.miman.json
-python miman.py --from-json plan.miman.json --story 0
+python miman.py --prompt                             # writes miman_prompt.txt to paste in claude.ai
+python miman.py --from-json answer.txt --story 0     # draws Claude's answer (saved in a text file)
 python miman.py --undo
 ```
 
@@ -50,10 +54,8 @@ python miman.py --undo
   the warnings.
 - **Geometry clean-up:** miman squares walls that are almost horizontal or vertical, joins corners that nearly meet,
   extends partitions to the wall they stop at, and places every door or window on its wall.
-- **Cost:** each *Read plan* is one Claude request (model `claude-opus-5-5`), billed to your Anthropic account,
-  typically a few tens of cents for one plan. Rebuilding from the `.miman.json` costs nothing.
+- **Cost:** none with the Claude.ai buttons. Only the optional *Read with API* mode is billed per use.
 - **Not drawn:** dimensions, furniture, section marks, stairs. Add them in ArchiCAD.
 - **Origin:** (0,0) is the bottom-left corner of the building's outer outline. Move the elements afterwards if your
   project uses another origin.
-- `examples/exercice_II.miman.json` is a ready plan you can draw immediately to test the setup, with no API key
-  needed (*Open .miman.json*).
+- `examples/exercice_II.miman.json` is a ready plan you can draw immediately to test the setup (*Open saved plan*).

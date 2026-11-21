@@ -1,13 +1,16 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["anthropic>=2.0"]
+# dependencies = []
 # ///
 """
 miman: draws any floor plan (PDF or image) automatically in ArchiCAD.
 
   1. You pick a PDF or an image of a plan (scan, photo, CAD export, hand sketch).
   2. Claude reads it (dimensions, walls, doors, windows, columns, rooms, and the
-     lighting symbols if there is a legend) and returns a structured plan.
+     lighting symbols if there is a legend) and returns a structured plan:
+       - FREE: with your own Claude.ai account. miman copies a prompt, you paste it in
+         claude.ai together with the plan, and paste Claude's answer back into miman.
+       - optional: automatically, with an Anthropic API key (paid per use).
   3. miman shows a preview; you check it, choose the storey, and press "Draw".
   4. miman builds it in ArchiCAD through the Tapir add-on, each element type on
      its own layer: walls, columns, doors, windows, slab, zones, lamps from the
@@ -15,8 +18,8 @@ miman: draws any floor plan (PDF or image) automatically in ArchiCAD.
 
 Requirements on the laptop:
   - ArchiCAD 25-29 with the free Tapir add-on (https://github.com/ENZYME-APD/tapir-archicad-automation)
-  - an Anthropic API key (https://console.anthropic.com), asked once and stored in ~/.miman/config.json
-  - Python 3.10+ with `pip install anthropic` (the Tapir palette installs it by itself through uv)
+  - a Claude.ai account (free plan works); no API key needed
+  - Python 3.10+ (standard library only). Optional API mode: `pip install anthropic`
 
 Usage:
   In ArchiCAD: Tapir > Tapir Palette > Add > miman.py, then run it (opens the miman window).
@@ -237,6 +240,73 @@ def analyse(path: Path, key: str | None, extra_notes: str = "", log=print) -> di
 
 
 # --------------------------------------------------------------------------------------------
+# 1b. FREE mode: prompt for Claude.ai, then parse the answer pasted back
+# --------------------------------------------------------------------------------------------
+def claude_ai_prompt(notes: str = "") -> str:
+    return (SYSTEM.replace("Return only the JSON object.", "")
+            + "\nThe floor plan is attached to this message."
+            + (f"\nNotes from the architect: {notes}" if notes else "")
+            + "\n\nAnswer with ONE JSON object only, inside a single ```json code block, nothing else. "
+              "It must follow this JSON schema exactly (all keys present, use [] when there is nothing):\n"
+            + json.dumps(PLAN_SCHEMA, separators=(",", ":")))
+
+
+def parse_answer(text: str) -> dict:
+    """Takes Claude's answer as pasted (with or without ```json fences, with text around it)."""
+    t = text.strip()
+    if "```" in t:
+        parts = t.split("```")
+        blocks = [b[4:] if b.lower().startswith("json") else b for b in parts[1::2]]
+        t = max(blocks, key=len) if blocks else t
+    i, j = t.find("{"), t.rfind("}")
+    if i < 0 or j < i:
+        raise ValueError("No plan found in the pasted text. Copy Claude's whole answer (the JSON block).")
+    try:
+        plan = json.loads(t[i:j + 1])
+    except json.JSONDecodeError as e:
+        raise ValueError(f"The pasted answer is cut or not valid JSON ({e.msg}, line {e.lineno}). "
+                         "Ask Claude: 'continue the JSON' or 'resend the complete JSON'.")
+    return sanitize(plan)
+
+
+def sanitize(plan: dict) -> dict:
+    """Fill missing keys with defaults so any reasonable answer can be drawn."""
+    def pt(p):
+        if isinstance(p, dict):
+            return {"x": float(p.get("x", 0)), "y": float(p.get("y", 0))}
+        return {"x": float(p[0]), "y": float(p[1])}
+    out = {"title": plan.get("title", "plan"), "scale_reasoning": plan.get("scale_reasoning", ""),
+           "walls": [], "doors": [], "windows": [], "columns": [], "rooms": [], "fixtures": [], "rails": [],
+           "warnings": list(plan.get("warnings", []))}
+    for i, w in enumerate(plan.get("walls", [])):
+        out["walls"].append({"id": str(w.get("id", f"w{i + 1}")), "start": pt(w["start"]), "end": pt(w["end"]),
+                             "thickness": float(w.get("thickness", 0.20)), "exterior": bool(w.get("exterior", False))})
+    for d in plan.get("doors", []):
+        out["doors"].append({"wall_id": str(d.get("wall_id", "")), "center": pt(d["center"]),
+                             "width": float(d.get("width", 0.90)), "height": float(d.get("height", 2.10) or 2.10)})
+    for o in plan.get("windows", []):
+        sill = float(o.get("sill_height", 1.0))
+        out["windows"].append({"wall_id": str(o.get("wall_id", "")), "center": pt(o["center"]),
+                               "width": float(o.get("width", 1.0)), "sill_height": sill,
+                               "height": float(o.get("height", 0) or max(2.2 - sill, 0.3))})
+    for c in plan.get("columns", []):
+        out["columns"].append({"center": pt(c["center"]), "width": float(c.get("width", 0.25)),
+                               "depth": float(c.get("depth", c.get("width", 0.25)))})
+    for r in plan.get("rooms", []):
+        if len(r.get("polygon", [])) >= 3:
+            out["rooms"].append({"name": r.get("name", "Pièce"), "polygon": [pt(p) for p in r["polygon"]]})
+    for f in plan.get("fixtures", []):
+        t = f.get("type", "other_light")
+        out["fixtures"].append({"type": t if t in FIXTURE_TYPES else "other_light", "position": pt(f["position"]),
+                                "length": float(f.get("length", 0)), "width": float(f.get("width", 0)),
+                                "angle_deg": float(f.get("angle_deg", 0))})
+    for r in plan.get("rails", []):
+        if len(r.get("points", [])) >= 2:
+            out["rails"].append({"points": [pt(p) for p in r["points"]]})
+    return out
+
+
+# --------------------------------------------------------------------------------------------
 # 2. Clean the geometry (snap, straighten, opening offsets)
 # --------------------------------------------------------------------------------------------
 def _d(a, b):
@@ -244,6 +314,7 @@ def _d(a, b):
 
 
 def normalize(plan: dict, snap=0.10, angle_tol_deg=3.0) -> dict:
+    plan = sanitize(plan)
     walls = [w for w in plan.get("walls", []) if _d(w["start"], w["end"]) > 0.02]
     # 1) merge endpoints that almost touch into shared nodes (so junctions stay joined).
     #    Snap distance grows with the wall thickness (max 10 cm), so a thin partition ending
@@ -598,9 +669,9 @@ def gui(initial: Path | None = None, port: int | None = None):
     state = {"plan": None, "file": initial, "ac": None, "stories": []}
 
     top = ttk.Frame(root, padding=8); top.pack(fill="x")
-    file_lbl = ttk.Label(top, text="No file selected", width=50)
+    file_lbl = ttk.Label(root, text="No file selected", width=40)
     notes = ttk.Entry(top, width=40)
-    status = tk.StringVar(value="1. Choose a PDF or image of a plan.")
+    status = tk.StringVar(value="1. Click 'Copy prompt for Claude.ai'.")
     canvas = tk.Canvas(root, bg="white"); canvas.pack(fill="both", expand=True, padx=8)
     bottom = ttk.Frame(root, padding=8); bottom.pack(fill="x")
     story_cb = ttk.Combobox(bottom, width=28, state="readonly")
@@ -618,6 +689,11 @@ def gui(initial: Path | None = None, port: int | None = None):
             status.set("2. Press 'Read plan'.")
 
     def read_plan():
+        try:
+            import anthropic  # noqa: F401
+        except ImportError:
+            return messagebox.showinfo(APP, "The automatic mode needs a paid Anthropic API key and "
+                                            "`pip install anthropic`.\nUse the free Claude.ai buttons instead.")
         if not state["file"]:
             return pick()
         key = api_key(lambda q: simpledialog.askstring(APP, q, show="*", parent=root))
@@ -638,10 +714,40 @@ def gui(initial: Path | None = None, port: int | None = None):
                 root.after(0, lambda: messagebox.showerror(APP, str(e)))
         threading.Thread(target=work, daemon=True).start()
 
+    def copy_prompt():
+        root.clipboard_clear(); root.clipboard_append(claude_ai_prompt(notes.get())); root.update()
+        messagebox.showinfo(APP, "The prompt is copied.\n\n"
+                            "1. Open claude.ai and start a new chat.\n"
+                            "2. Paste (Ctrl+V) and attach your plan (PDF or image), then send.\n"
+                            "3. When Claude has answered, copy its whole answer (the JSON block)\n"
+                            "   and click 'Paste plan from Claude' here.")
+        status.set("2. In claude.ai: paste + attach the plan + send. Then copy the answer and click 'Paste plan from Claude'.")
+
+    def paste_answer():
+        try:
+            text = root.clipboard_get()
+        except tk.TclError:
+            text = ""
+        try:
+            plan = normalize(parse_answer(text))
+        except Exception as e:
+            return messagebox.showerror(APP, str(e))
+        if not plan["walls"] and not plan["fixtures"]:
+            return messagebox.showerror(APP, "The pasted plan has no walls and no lights.")
+        state["plan"] = plan
+        HOME.mkdir(parents=True, exist_ok=True)
+        safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in plan["title"])[:40] or "plan"
+        out = HOME / "plans" / f"{safe}.miman.json"; out.parent.mkdir(exist_ok=True)
+        out.write_text(json.dumps(plan, ensure_ascii=False, indent=1))
+        draw_preview(plan)
+        status.set(f"3. Check the preview ({summary(plan)}), choose the storey, then 'Draw in ArchiCAD'. Saved: {out}")
+        if plan.get("warnings"):
+            messagebox.showinfo(APP, "Points to check:\n\n• " + "\n• ".join(plan["warnings"][:12]))
+
     def open_json():
         f = filedialog.askopenfilename(title="miman plan", filetypes=[("miman plan", "*.json")])
         if f:
-            state["plan"] = normalize(json.loads(Path(f).read_text()))
+            state["plan"] = normalize(parse_answer(Path(f).read_text(encoding="utf-8")))
             draw_preview(state["plan"]); status.set(f"Loaded {Path(f).name}: {summary(state['plan'])}")
 
     def connect():
@@ -716,11 +822,16 @@ def gui(initial: Path | None = None, port: int | None = None):
         for r in plan["rails"]:
             canvas.create_line(*[c for p in r["points"] for c in T(p["x"], p["y"])], fill="#0a0", width=3)
 
-    ttk.Button(top, text="Choose PDF / image…", command=pick).pack(side="left")
-    file_lbl.pack(side="left", padx=8)
-    ttk.Label(top, text="Notes:").pack(side="left"); notes.pack(side="left", padx=4)
-    ttk.Button(top, text="Read plan", command=read_plan).pack(side="left", padx=4)
-    ttk.Button(top, text="Open .miman.json", command=open_json).pack(side="left")
+    ttk.Label(top, text="FREE with Claude.ai:").pack(side="left")
+    ttk.Button(top, text="1. Copy prompt for Claude.ai", command=copy_prompt).pack(side="left", padx=4)
+    ttk.Button(top, text="2. Paste plan from Claude", command=paste_answer).pack(side="left", padx=4)
+    ttk.Label(top, text="  Notes:").pack(side="left"); notes.pack(side="left", padx=4)
+    ttk.Button(top, text="Open saved plan", command=open_json).pack(side="left", padx=4)
+    adv = ttk.Frame(root, padding=(8, 0)); adv.pack(fill="x", before=canvas)
+    ttk.Label(adv, text="Optional, paid API key:", foreground="#777").pack(side="left")
+    ttk.Button(adv, text="Choose file…", command=pick).pack(side="left", padx=4)
+    file_lbl.pack(in_=adv, side="left", padx=4)
+    ttk.Button(adv, text="Read with API", command=read_plan).pack(side="left")
     ttk.Label(bottom, text="Storey:").pack(side="left"); story_cb.pack(side="left", padx=4)
     ttk.Button(bottom, text="↻", width=3, command=connect).pack(side="left")
     ttk.Label(bottom, text="  Wall height (m):").pack(side="left")
@@ -737,7 +848,7 @@ def gui(initial: Path | None = None, port: int | None = None):
             act = [i for i, s in enumerate(st["stories"]) if s["index"] == st.get("actStory", 0)]
             story_cb.current(act[0] if act else 0)
         except Exception:
-            status.set("1. Choose a PDF or image of a plan.  (ArchiCAD not connected yet: open it, then press ↻)")
+            status.set("1. Click 'Copy prompt for Claude.ai'.  (ArchiCAD not connected yet: open it, then press ↻)")
     root.after(300, try_connect)
     root.mainloop()
 
@@ -748,11 +859,16 @@ def gui(initial: Path | None = None, port: int | None = None):
 def console(args):
     if args.undo:
         print(f"Removed {undo(ArchiCAD(args.port))} elements."); return
+    if args.prompt:
+        out = Path("miman_prompt.txt"); out.write_text(claude_ai_prompt(args.notes or ""), encoding="utf-8")
+        print(f"Prompt saved to {out.resolve()}: paste it in claude.ai with your plan, save Claude's answer\n"
+              f"to a file (e.g. answer.txt) and run: python miman.py --from-json answer.txt"); return
     if args.from_json:
-        plan = normalize(json.loads(Path(args.from_json).read_text()))
+        plan = normalize(parse_answer(Path(args.from_json).read_text(encoding="utf-8")))
     else:
         if not args.file:
-            sys.exit("Give a PDF or image: python miman.py plan.pdf --no-gui")
+            sys.exit("Free mode: python miman.py --prompt   (then --from-json answer.txt)\n"
+                     "API mode:  python miman.py plan.pdf --no-gui")
         key = api_key(lambda q: input(q + " ").strip())
         plan = analyse(Path(args.file), key, args.notes or "")
         out = Path(args.file).with_suffix(".miman.json")
@@ -778,7 +894,8 @@ def console(args):
 def main():
     ap = argparse.ArgumentParser(prog=APP, description="Draw a PDF/image floor plan in ArchiCAD.")
     ap.add_argument("file", nargs="?", help="PDF or image of the plan")
-    ap.add_argument("--from-json", help="build from a saved .miman.json plan (no AI call)")
+    ap.add_argument("--prompt", action="store_true", help="FREE mode: write the prompt to paste in claude.ai")
+    ap.add_argument("--from-json", help="build from Claude's answer or a saved .miman.json (no API call)")
     ap.add_argument("--notes", help="hints for the reading, e.g. 'dimensions in cm, walls 20 cm'")
     ap.add_argument("--story", type=int, help="storey index (console mode)")
     ap.add_argument("--wall-height", type=float, default=3.0)
@@ -792,7 +909,7 @@ def main():
         has_tk = True
     except ImportError:
         has_tk = False
-    if a.no_gui or a.undo or a.analyse_only or a.from_json or not has_tk:
+    if a.no_gui or a.undo or a.analyse_only or a.from_json or a.prompt or not has_tk:
         console(a)
     else:
         gui(Path(a.file) if a.file else None, a.port)
